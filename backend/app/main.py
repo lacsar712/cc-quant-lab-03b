@@ -238,6 +238,15 @@ async def api_batches():
         return jsonify({"items": bt_svc.list_batches(conn)})
 
 
+@app.get("/api/backtest/folded")
+async def api_folded_batches():
+    gate = _auth_json()
+    if gate:
+        return gate
+    with get_db() as conn:
+        return jsonify({"items": bt_svc.list_folded_cold(conn)})
+
+
 @app.post("/api/backtest/run")
 async def api_run_backtest():
     gate = _auth_json()
@@ -263,7 +272,10 @@ async def api_batch_equity(bid: int):
     if gate:
         return gate
     with get_db() as conn:
-        return jsonify({"points": bt_svc.batch_equity_curve(conn, bid)})
+        points = bt_svc.batch_equity_curve(conn, bid)
+    if points is None:
+        return jsonify({"detail": "该批为折叠冷档重复批，无独立权益曲线，请读首跑批"}), 404
+    return jsonify({"points": points})
 
 
 @app.get("/api/sim/positions")

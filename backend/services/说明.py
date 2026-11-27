@@ -7,8 +7,10 @@ from app.db import rows_to_list
 
 def lab_overview(conn) -> dict:
     counts = {}
-    for table in ("品种", "策略", "回测批次", "仿真成交", "风控告警", "盈亏日结"):
+    for table in ("品种", "策略", "仿真成交", "风控告警", "盈亏日结"):
         counts[table] = conn.execute(f"SELECT COUNT(*) c FROM {table}").fetchone()["c"]
+    # 现行回测批统计只认幂等账册首跑集合，冷档重复批不计数（双轨不同表回读）
+    counts["回测批次"] = conn.execute("SELECT COUNT(*) c FROM 回测幂等账册").fetchone()["c"]
     open_alerts = conn.execute(
         "SELECT COUNT(*) c FROM 风控告警 WHERE 已处置=0"
     ).fetchone()["c"]
@@ -48,7 +50,12 @@ def help_sections() -> list[dict]:
 
 def recent_activity(conn, limit: int = 15) -> list[dict]:
     cur = conn.execute(
-        """SELECT '回测' AS 类型, 批次号 AS 标记, 运行时刻 AS 时刻, 状态 AS 状态 FROM 回测批次
+        """SELECT '回测' AS 类型, b.批次号 AS 标记, b.运行时刻 AS 时刻,
+                  CASE WHEN l.折叠数 > 0
+                       THEN '完成·折叠' || l.折叠数 || '次'
+                       ELSE b.状态 END AS 状态
+           FROM 回测批次 b
+           JOIN 回测幂等账册 l ON l.首跑批次_id = b.id
            UNION ALL
            SELECT '成交', 回执号, 成交时间, 开平 FROM 仿真成交
            ORDER BY 时刻 DESC LIMIT ?""",

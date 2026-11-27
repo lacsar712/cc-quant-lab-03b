@@ -68,6 +68,41 @@ CREATE TABLE IF NOT EXISTS 回测批次 (
     FOREIGN KEY (品种_id) REFERENCES 品种(id)
 );
 
+-- 幂等账册：批键（策略+品种）唯一占坑，首跑指纹物化于此；二跑争键即被串行化
+CREATE TABLE IF NOT EXISTS 回测幂等账册 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    策略_id INTEGER NOT NULL,
+    品种_id INTEGER NOT NULL,
+    首跑批次_id INTEGER NOT NULL UNIQUE,
+    首跑批次号 TEXT NOT NULL,
+    指纹 TEXT NOT NULL UNIQUE,
+    折叠数 INTEGER NOT NULL DEFAULT 0,
+    占坑时刻 TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (首跑批次_id) REFERENCES 回测批次(id),
+    FOREIGN KEY (策略_id) REFERENCES 策略(id),
+    FOREIGN KEY (品种_id) REFERENCES 品种(id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_bt_idem_key ON 回测幂等账册(策略_id, 品种_id);
+
+-- 只读冷档：重复开跑批影子分轨，不进现行批表统计；回指首跑，权益曲线同源首跑
+CREATE TABLE IF NOT EXISTS 回测折叠冷档 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    折叠批次号 TEXT NOT NULL UNIQUE,
+    策略_id INTEGER NOT NULL,
+    品种_id INTEGER NOT NULL,
+    首跑批次_id INTEGER NOT NULL,
+    起始资金 REAL NOT NULL,
+    状态 TEXT NOT NULL DEFAULT '已折叠',
+    折叠时刻 TEXT NOT NULL DEFAULT (datetime('now')),
+    摘要 TEXT,
+    FOREIGN KEY (首跑批次_id) REFERENCES 回测批次(id),
+    FOREIGN KEY (策略_id) REFERENCES 策略(id),
+    FOREIGN KEY (品种_id) REFERENCES 品种(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_bt_cold_key ON 回测折叠冷档(策略_id, 品种_id);
+
 CREATE TABLE IF NOT EXISTS 权益点 (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     回测批次_id INTEGER NOT NULL,

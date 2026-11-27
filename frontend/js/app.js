@@ -202,7 +202,11 @@ const App = {
           strategy_id: this.selectedStrategy,
           symbol_id: this.selectedSymbol,
         });
-        this.toast = `回测完成 ${res.batch_code}`;
+        if (res.幂等态 === "折叠进首跑") {
+          this.toast = `重复开跑已折叠进首跑批 ${res.batch_code}，权益曲线同源不重复`;
+        } else {
+          this.toast = `首跑回测完成 ${res.batch_code}`;
+        }
         const eq = await api.batchEquity(res.batch_id);
         this.lastBatchEquity = eq.points || [];
         this.$nextTick(() => this.paintCharts());
@@ -233,6 +237,7 @@ const App = {
             @click="selectSymbol(s)">
             {{ s.代码 }}
             <span v-if="s.已装载">·已装</span>
+            <span v-if="s.回测折叠数 > 0" class="idem-dot" :title="s.幂等标记">·折叠{{ s.回测折叠数 }}</span>
           </button>
           <button class="tree-item" v-for="s in g.children" :key="'load'+s.id" style="font-size:0.75rem" @click="loadSamples(s)">装载 {{ s.代码 }} 样本</button>
         </div>

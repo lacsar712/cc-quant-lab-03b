@@ -53,6 +53,9 @@ export const api = {
   async backtestBatches() {
     return parseJson(await fetch("/api/backtest/batches"));
   },
+  async foldedBatches() {
+    return parseJson(await fetch("/api/backtest/folded"));
+  },
   async runBacktest(payload) {
     return parseJson(
       await fetch("/api/backtest/run", {

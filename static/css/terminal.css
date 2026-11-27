@@ -309,3 +309,24 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.idem-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  color: var(--green);
+}
+
+.idem-tag {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.72rem;
+  color: var(--green);
+  border: 1px solid var(--green-light);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.idem-dot {
+  color: var(--red);
+  font-size: 0.75rem;
+}
